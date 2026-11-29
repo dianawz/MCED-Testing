@@ -83,11 +83,7 @@ The expected number of cancer diagnoses depends on the undiagnosed population si
 
 For age $a$, cancer type $c$, and cancer stage $s$, the expected number of diagnoses is calculated as:
 
-$$
-D_{a,c,s}
-=
-N_a\frac{I_{a,c,s}}{100000}
-$$
+$$D_{a,c,s}=N_a\frac{I_{a,c,s}}{100000}$$
 
 where:
 
@@ -97,11 +93,7 @@ where:
 
 The total annual cancer diagnoses are:
 
-$$
-D_a
-=
-\sum_c\sum_{s=1}^{4}D_{a,c,s}
-$$
+$$D_a=\sum_c\sum_{s=1}^{4}D_{a,c,s}$$
 
 Incidence rates remain constant within each five-year age group, while the undiagnosed population is updated annually.
 
@@ -113,9 +105,7 @@ Background mortality represents deaths occurring among individuals who have not 
 
 The expected number of background deaths during each annual cycle is calculated as:
 
-$$
-M_a=N_aq_a
-$$
+$$M_a=N_aq_a$$
 
 where:
 
@@ -133,23 +123,13 @@ Mortality following cancer diagnosis is modeled separately using the survival mo
 
 After calculating annual cancer diagnoses and background deaths, the undiagnosed population is updated as:
 
-$$
-N_{a+1}=N_a-D_a-M_a
-$$
+$$N_{a+1}=N_a-D_a-M_a$$
 
 The remaining population enters the next annual simulation cycle.
 
 The population accounting relationship is:
 
-$$
-N_0
-=
-\sum_a D_a
-+
-\sum_a M_a
-+
-N_{\mathrm{remaining}}
-$$
+$$N_0=\sum_a D_a+\sum_a M_a+N_{\mathrm{remaining}}$$
 
 where $N_0$ is the initial cohort size and $N_{\mathrm{remaining}}$ is the undiagnosed population remaining at the end of the simulation horizon.
 
