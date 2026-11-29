@@ -42,25 +42,6 @@ The computational framework consists of five interconnected components:
 
 The modular structure allows individual model components to be evaluated independently and provides a foundation for investigating different baseline cancer risk scenarios.
 
-```mermaid
-flowchart TD
-    A[Input Data] --> B[Usual Care Model]
-
-    B --> C[Usual Care]
-    B --> D[MCED + Usual Care]
-
-    C --> E[Economic Evaluation]
-    D --> E
-
-    C --> F[Health Outcomes]
-    D --> F
-
-    E --> G[Cost-effectiveness Analysis]
-    F --> G
-
-    G --> H[Baseline Cancer Risk Analysis]
-```
-
 ## 2. Usual Care Model
 
 ### 2.1 Model Overview
