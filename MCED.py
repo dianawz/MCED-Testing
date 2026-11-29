@@ -1,0 +1,299 @@
+import random
+from collections import Counter
+
+def apply_time_shift(
+    cancer: str,
+    uc_stage: int,
+    mced_stage: int,
+    dwell_time: dict
+) -> float:
+    """
+    Estimate how much earlier cancer is diagnosed using exponential dwell-time distributions.
+    """
+    if not 1 <= mced_stage <= uc_stage <= 4:
+        raise ValueError("Invalid cancer stage transition.")
+    time_shift = 0.0
+    for stage in range(mced_stage, uc_stage):
+        mean_dwell_time = dwell_time[(cancer, stage)]
+        time_shift += random.expovariate(1 / mean_dwell_time)
+    return time_shift
+
+def get_time_shift_distribution(
+    cancer: str,
+    uc_stage: int,
+    mced_stage: int,
+    dwell_time: dict,
+    num_samples: int = 10000
+) -> dict[int, float]:
+    """
+    Estimate the annual time-shift distribution.
+    """
+    if uc_stage == mced_stage:
+        return {0: 1.0}
+    counts = Counter()
+    for _ in range(num_samples):
+        time_shift = apply_time_shift(cancer, uc_stage, mced_stage, dwell_time)
+        years = int(time_shift)
+        counts[years] += 1
+    distribution = {}
+    for years, count in counts.items():
+        distribution[years] = count / num_samples
+    return dict(sorted(distribution.items()))
+
+
+def build_time_shift_distributions(stage_shift: dict,dwell_time: dict) -> dict:
+    """
+    Precompute time-shift distributions.
+    """
+    distributions = {}
+    for key, probability in stage_shift.items():
+        if probability == 0:
+            continue
+        cancer, uc_stage, mced_stage = key
+        distributions[key] = get_time_shift_distribution(
+            cancer,
+            uc_stage,
+            mced_stage,
+            dwell_time
+        )
+    return distributions
+
+def adjust_stage(
+    cancer: str,
+    uc_stage: int,
+    mced_stage: int,
+    actual_shift: float,
+    dwell_time: dict
+) -> int:
+    """
+    Adjust cancer stage when the time shift is truncated.
+    """
+    stage = uc_stage
+    remaining_time = actual_shift
+    while stage > mced_stage:
+        mean = dwell_time[(cancer, stage - 1)]
+        if remaining_time < mean:
+            break
+        remaining_time -= mean
+        stage -= 1
+    return stage
+
+
+def simulate_mced(
+    uc_results: list[dict],
+    stage_shift: dict,
+    dwell_time: dict,
+    start_age: int = 50,
+    mced_end_age: int = 79,
+    distributions: dict | None = None
+) -> list[dict]:
+    """
+    Redistribute usual care diagnoses by stage and time.
+    """
+    results = []
+    if distributions is None:
+        distributions = build_time_shift_distributions(stage_shift, dwell_time)
+    for row in uc_results:
+        uc_age = row["age"]
+        for (cancer, uc_stage), cases in row["diagnoses"].items():
+            for target_stage in range(1, uc_stage + 1):
+                key = (cancer, uc_stage, target_stage)
+                probability = stage_shift[key]
+                if probability == 0:
+                    continue
+                shifted_cases = cases * probability
+                distribution = distributions[key]
+                for years, time_probability in distribution.items():
+                    final_cases = (shifted_cases * time_probability)
+                    mced_age = uc_age - years
+                    mced_stage = target_stage
+                    # Before the beginning of screening
+                    if mced_age < start_age:
+                        mced_age = start_age
+                        actual_shift = uc_age - start_age
+                        mced_stage = adjust_stage(cancer, uc_stage, target_stage, actual_shift,dwell_time)
+                    # After the end of screening
+                    elif mced_age > mced_end_age:
+                        mced_age = uc_age
+                        mced_stage = uc_stage
+                    results.append({
+                        "cancer": cancer,
+                        "uc_age": uc_age,
+                        "uc_stage": uc_stage,
+                        "mced_age": mced_age,
+                        "mced_stage": mced_stage,
+                        "time_shift": uc_age - mced_age,
+                        "cases": final_cases
+                    })
+    return results
+
+
+def summarize_mced_diagnoses(results: list[dict]) -> dict:
+    """
+    Summarize MCED diagnoses by final cancer stage.
+    """
+    stage_totals = {
+        1: 0.0,
+        2: 0.0,
+        3: 0.0,
+        4: 0.0
+    }
+    for row in results:
+        stage = row["mced_stage"]
+        stage_totals[stage] += row["cases"]
+    return stage_totals
+
+
+def count_stage_shifted_cases(results: list[dict]) -> float:
+    """
+    Count cases diagnosed at an earlier cancer stage.
+    """
+    total = 0.0
+    for row in results:
+        if row["mced_stage"] < row["uc_stage"]:
+            total += row["cases"]
+    return total
+
+
+def generate_undiagnosed_cancers(
+    uc_results: list[dict],
+    overdiagnosis_rate: float = 0.05
+) -> list[dict]:
+    """
+    Generate undiagnosed cancer cases among background deaths.
+    """
+    results = []
+    for row in uc_results:
+        age = row["age"]
+        deaths = row["deaths"]
+        diagnoses = row["diagnoses"]
+        potential_cases = deaths * overdiagnosis_rate
+        total_diagnoses = sum(diagnoses.values())
+        undiagnosed = {}
+        if total_diagnoses == 0:
+            continue
+        for key, cases in diagnoses.items():
+            weight = cases / total_diagnoses
+            undiagnosed[key] = potential_cases * weight
+        results.append({"age": age,"diagnoses": undiagnosed})
+    return results
+
+
+def simulate_overdiagnosis(
+    uc_results: list[dict],
+    stage_shift: dict,
+    dwell_time: dict,
+    overdiagnosis_rate: float = 0.05,
+    distributions: dict | None = None
+) -> list[dict]:
+    """
+    Estimate cancers detected by MCED before background death.
+    """
+    potential_cases = generate_undiagnosed_cancers(uc_results,overdiagnosis_rate)
+    shifted_results = simulate_mced(potential_cases, stage_shift, dwell_time, distributions=distributions)
+    results = []
+    for row in shifted_results:
+        death_age = row["uc_age"]
+        diagnosis_age = row["mced_age"]
+        # Cancer must be detected before death
+        if diagnosis_age < death_age:
+            row["overdiagnosed"] = True
+            row["death_age"] = death_age
+            results.append(row)
+    return results
+
+def track_mced_population(
+    uc_results: list[dict],
+    mced_results: list[dict],
+    overdiagnosed_results: list[dict]
+) -> list[dict]:
+    """
+    Track the undiagnosed cohort using the original UC exit events.
+    """
+    normal = Counter()
+    overdiagnosed = Counter()
+    removed_deaths = Counter()
+    for row in mced_results:
+        normal[row["mced_age"]] += row["cases"]
+    for row in overdiagnosed_results:
+        overdiagnosed[row["mced_age"]] += row["cases"]
+        removed_deaths[row["death_age"]] += row["cases"]
+
+    population = uc_results[0]["population"]
+    results = []
+    for row in uc_results:
+        age = row["age"]
+        deaths = row["deaths"] - removed_deaths[age]
+        remaining = population - normal[age] - overdiagnosed[age] - deaths
+        if remaining < -1e-8 or deaths < -1e-8:
+            raise ValueError(f"Invalid population balance at age {age}")
+        results.append({
+            "age": age,
+            "population": population,
+            "diagnoses": normal[age],
+            "overdiagnosed": overdiagnosed[age],
+            "deaths": deaths,
+            "remaining": remaining
+        })
+        population = remaining
+    return results
+
+
+def estimate_true_positives(
+    mced_results: list[dict],
+    overdiagnosed_results: list[dict],
+    same_stage_probabilities: dict,
+    start_age: int = 50,
+    end_age: int = 79
+) -> dict:
+    """Estimate MCED true positives by age and cancer type."""
+
+    true_positives = {}
+
+    for row in mced_results:
+
+        cancer = row["cancer"]
+        age = row["mced_age"]
+        stage = row["mced_stage"]
+        cases = row["cases"]
+
+        if not start_age <= age <= end_age:
+            continue
+
+        # Identifiable MCED detections
+        if (
+            stage < row["uc_stage"]
+            or age < row["uc_age"]
+        ):
+            detected = cases
+
+        # Estimate MCED detections without a shift
+        else:
+            probability = same_stage_probabilities[
+                (cancer, stage)
+            ]
+
+            detected = cases * probability
+
+        key = (age, cancer)
+
+        true_positives[key] = (
+            true_positives.get(key, 0.0) + detected
+        )
+
+    # Overdiagnosed cancers are also true positives
+    for row in overdiagnosed_results:
+
+        age = row["mced_age"]
+
+        if not start_age <= age <= end_age:
+            continue
+
+        key = (age, row["cancer"])
+
+        true_positives[key] = (
+            true_positives.get(key, 0.0)
+            + row["cases"]
+        )
+
+    return true_positives

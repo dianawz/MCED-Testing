@@ -1,42 +1,122 @@
-# MCED Cost-Effectiveness Simulation
+# Cost-Effectiveness Analysis of Multi-Cancer Early Detection (MCED)
 
-## Research question
-How does baseline cancer risk change the cost-effectiveness of annual multi-cancer early detection (MCED) screening?
+## Overview
 
-## What we are building
-An individual-based Monte Carlo simulation in Python. It compares two strategies:
+This project develops a Python-based cohort simulation model to evaluate the cost-effectiveness of multi-cancer early detection (MCED) screening in addition to usual care.
 
-1. Usual care
-2. Usual care plus annual MCED screening
+The project approximately reconstructs the economic model described by Kansal et al. (2024) and extends it to investigate how baseline cancer risk influences the cost-effectiveness of MCED screening.
 
-We run both in lower-risk and higher-risk groups. Then we compare the ICER, which is the extra cost for each extra QALY gained.
+## Research Question
 
-## Files
+**How does baseline cancer risk influence the cost-effectiveness of MCED screening?**
 
-| File | What it is |
-|---|---|
-| simulation.py | Starter script. Simulates one round of screening and counts true and false positives and negatives. |
-| parameters.csv | Model inputs. Values are still being filled in. |
-| reference_icers.csv | Results from Raoof et al. (2025). We check our model against these. |
-| irr_by_cancer_type.csv | How much more likely each risk group is to get each cancer. |
-| data/seer/ | SEER tables for incidence, stage, and survival. |
-| DATA_GUIDE.md | Where the data comes from and what every row means. |
+## Model Features
 
-## Progress
-- [x] Proposal and model outline
-- [x] Parameter list
-- [x] Starter screening script
-- [x] Reference results from Raoof et al. (2025)
-- [x] Incidence, stage, and survival tables from SEER
-- [ ] Life tables, MCED sensitivity by stage, costs, and utilities
-- [ ] Monthly individual-based model
-- [ ] Costs, QALYs, and ICERs by risk group
-- [ ] Sensitivity analysis and plots
+- Cohort-based cancer incidence and mortality simulation
+- Cancer-specific stage-shift and time-shift modeling
+- MCED interception and true-positive estimation
+- Overdiagnosis modeling
+- Screening, diagnostic workup, and treatment cost estimation
+- Life years and quality-adjusted life years
+- Incremental cost-effectiveness analysis
+- Baseline cancer risk scenario analysis
+- Bisection-based cost-effectiveness threshold estimation
 
-## Run
+## Key Results
+
+### Base-case Analysis
+
+| Outcome | Usual Care | MCED + Usual Care |
+|---|---:|---:|
+| Discounted cost per person | $85,168.79 | $92,371.16 |
+| Discounted life years | 18.84 | 18.99 |
+| Discounted QALYs | 15.26 | 15.37 |
+
+| Incremental Outcome | Result |
+|---|---:|
+| Incremental cost | $7,202.36 |
+| Incremental LY | 0.1453 |
+| Incremental QALY | 0.1113 |
+| ICER | $64,697.67/QALY |
+
+### Baseline Cancer Risk Analysis
+
+![ICER by baseline cancer risk](docs/figures/risk_icer.png)
+
+The simulation evaluates eight hypothetical cancer incidence scenarios ranging from 0.5 to 3.0 times the baseline incidence rates.
+
+Under the current model assumptions, increasing baseline cancer incidence reduces incremental healthcare costs and increases incremental QALYs.
+
+MCED screening becomes dominant in the 2.5-fold and 3.0-fold risk scenarios.
+
+### Estimated Critical Risk Thresholds
+
+| Economic Threshold | Estimated Risk Multiplier |
+|---|---:|
+| $150,000/QALY | 0.604 |
+| $100,000/QALY | 0.785 |
+| $50,000/QALY | 1.131 |
+| Cost-saving boundary | 2.084 |
+
+These thresholds represent conditional model-based estimates rather than clinically validated screening eligibility criteria.
+
+## Installation
+
+```bash
+git clone https://github.com/wenxin-tang/MCED-Cost-Effectiveness-Analysis.git
+cd MCED-Cost-Effectiveness-Analysis
+
+python3 -m venv .venv
+source .venv/bin/activate
+
+python -m pip install matplotlib pytest
 ```
-python simulation.py
+
+## Usage
+
+Run the base-case simulation:
+
+```bash
+python main.py
 ```
 
-## Main reference
-Raoof S, et al. Impact of population cancer risk on the cost-effectiveness of multicancer early detection testing in the United States. Cancer Epidemiol Biomarkers Prev. 2025;34(11):2085-2094. https://doi.org/10.1158/1055-9965.EPI-25-0610
+Run the baseline cancer risk analysis:
+
+```bash
+python risk_analysis.py
+```
+
+Run all tests:
+
+```bash
+python -m pytest tests/ -v
+```
+
+## Testing and Computational Performance
+
+- 23 unit tests passed.
+- 20 integration tests passed.
+- Eight risk scenarios evaluated.
+- Four critical risk thresholds estimated.
+- Average simulation time: approximately 2.79 seconds per risk scenario.
+- Complete risk analysis runtime: approximately 144 seconds in the reported local execution.
+
+## Documentation
+
+See the [Full Project Documentation](docs/documentation.md) for:
+
+- Model assumptions and mathematical formulations
+- Input data and parameter sources
+- Computational implementation
+- Economic and health outcomes
+- Baseline cancer risk analysis
+- Testing and computational complexity
+- Implementation limitations and references
+
+## Limitations
+
+This project is an approximate reconstruction of published MCED economic models rather than an exact reproduction.
+
+The risk analysis applies uniform incidence multipliers while holding other model parameters constant. Risk-specific competing mortality, cancer progression, and comorbidities are not explicitly modeled.
+
+The results are intended for academic and computational research and should not be interpreted as clinical screening recommendations.

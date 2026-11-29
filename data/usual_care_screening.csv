@@ -1,0 +1,6 @@
+cancer_type,screening_cost,compliance_frequency,specificity,eligible_fraction
+lung,635,0.039,0.872,1.0
+colorectal,1191,0.226,0.870,1.0
+breast_hr_negative,420,0.776,0.890,0.5
+prostate,88,0.198,0.910,0.5
+cervix,68,0.266,0.850,0.5
