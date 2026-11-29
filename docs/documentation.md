@@ -1042,12 +1042,13 @@ Following the reference model, no deaths are assumed to occur during the lead-ti
 
 The survival function for an ordinary MCED diagnosis is therefore approximated as:
 
-$$S(t)=
+```math
+S(t)=
 \begin{cases}
-1, & 0\leq t\leq L \\[6pt]
-e^{-(t-L)/\mu}, & t>L
+1, & 0\leq t\leq L \\
+e^{-(t-L)/\mu}, & t\gt L
 \end{cases}
-$$
+```
 
 This approach separates survival during the lead-time period from survival following the original clinical diagnosis age.
 
@@ -1780,27 +1781,7 @@ Each simulation includes:
 8. Calculation of discounted life years and QALYs.
 9. Calculation of incremental costs and ICER.
 
-The `run_risk_analysis()` function repeatedly calls the simulation function for each specified risk scenario and stores the corresponding summary outcomes.
-
-```mermaid
-flowchart TD
-    A[Load Model Inputs] --> B[Precompute Time-shift Distributions]
-    B --> C[Select Risk Multiplier]
-    C --> D[Adjust Cancer Incidence]
-    D --> E[Usual Care Simulation]
-    E --> F[MCED Simulation]
-    E --> G[Economic and Health Outcomes]
-    F --> G
-    G --> H[Calculate Incremental Outcomes]
-    H --> I[Store Scenario Results]
-    I --> J{More Risk Scenarios?}
-    J -->|Yes| C
-    J -->|No| K[Risk Scenario Analysis]
-    K --> L[Threshold Estimation]
-    K --> M[Visualization and CSV Export]
-```
-
-The scenario results are exported to `results/risk_analysis.csv`.
+The `run_risk_analysis()` function repeatedly calls the simulation function for each specified risk scenario and stores the corresponding summary outcomes. The scenario results are exported to `results/risk_analysis.csv`.
 
 #### Base-case Consistency Check
 
