@@ -314,11 +314,7 @@ Let:
 
 The expected number of cases redistributed to stage $j$ is calculated as:
 
-$$
-D^{shift}_{a,c,i,j}
-=
-D^{UC}_{a,c,i}P_{c,i,j}
-$$
+$$D^{shift}_{a,c,i,j}=D^{UC}_{a,c,i}P_{c,i,j}$$
 
 where $j \leq i$.
 
@@ -346,20 +342,13 @@ The model uses cancer-specific and stage-specific mean dwell times to estimate t
 
 For cancer type $c$ and stage $s$, dwell time is modeled as an exponential random variable:
 
-$$
-X_{c,s}\sim\operatorname{Exp}
-\left(\frac{1}{d_{c,s}}\right)
-$$
+$$X_{c,s}\sim\mathrm{Exp}\left(\frac{1}{d_{c,s}}\right)$$
 
 where $d_{c,s}$ is the mean dwell time.
 
 For a transition from the original stage $i$ to an earlier stage $j$, the current implementation estimates the total time shift by summing independent exponential random variables:
 
-$$
-T_{c,i,j}
-=
-\sum_{s=j}^{i-1}X_{c,s}
-$$
+$$T_{c,i,j}=\sum_{s=j}^{i-1}X_{c,s}$$
 
 For example, the time shift from Stage IV to Stage II is estimated by combining the dwell times of Stages II and III.
 
@@ -367,11 +356,7 @@ For each cancer type and earlier-stage transition, 10,000 random samples are gen
 
 Continuous time shifts are converted into integer annual intervals. The probability of advancing diagnosis by $k$ annual cycles is estimated as:
 
-$$
-Q_{c,i,j,k}
-=
-P(k\leq T_{c,i,j}<k+1)
-$$
+$$Q_{c,i,j,k}=P(k\leq T_{c,i,j}<k+1)$$
 
 ![Time-shift distributions](figures/mced_time_shift.png)
 
@@ -395,19 +380,11 @@ A zero-year time shift does not necessarily indicate that no earlier detection o
 
 The stage-shift and time-shift probabilities are combined to redistribute cancer diagnoses:
 
-$$
-D^{MCED}_{a,c,i,j,k}
-=
-D^{UC}_{a,c,i}
-P_{c,i,j}
-Q_{c,i,j,k}
-$$
+$$D^{MCED}_{a,c,i,j,k}=D^{UC}_{a,c,i}P_{c,i,j}Q_{c,i,j,k}$$
 
 Before applying screening age restrictions, the revised diagnosis age is:
 
-$$
-a^{MCED}=a-k
-$$
+$$a^{MCED}=a-k$$
 
 To reduce computational redundancy, time-shift distributions are precomputed and reused for ordinary cancer diagnoses and overdiagnosed cases.
 
@@ -431,21 +408,13 @@ Following the reference model, we assume that 5% of individuals who die before r
 
 The expected number of potential undiagnosed cancer cases at age $a$ is:
 
-$$
-U_a=0.05M_a
-$$
+$$U_a=0.05M_a$$
 
 where $M_a$ represents background deaths among the undiagnosed population.
 
 These potential cases are distributed across cancer types and stages according to their age-specific incidence proportions:
 
-$$
-U_{a,c,s}
-=
-U_a
-\frac{I_{a,c,s}}
-{\sum_{c'}\sum_{s'}I_{a,c',s'}}
-$$
+$$U_{a,c,s}=U_a\frac{I_{a,c,s}}{\sum_{c'}\sum_{s'}I_{a,c',s'}}$$
 
 where $I_{a,c,s}$ is the age-specific incidence rate for cancer type $c$ and stage $s$.
 
@@ -469,17 +438,7 @@ Under MCED screening, individuals leave the undiagnosed cohort at their revised 
 
 The annual population update is calculated as:
 
-$$
-N_{a+1}^{MCED}
-=
-N_a^{MCED}
--
-D_a^{MCED}
--
-O_a
--
-M_a^{MCED}
-$$
+$$N_{a+1}^{MCED}=N_a^{MCED}-D_a^{MCED}-O_a-M_a^{MCED}$$
 
 where:
 
@@ -514,22 +473,11 @@ Cancer may progress to a more advanced stage between consecutive screening round
 
 Assuming exponentially distributed dwell times, the slip rate is calculated as:
 
-$$
-Slip(d,\Delta)
-=
-\frac{1}{\Delta}
-\int_0^\Delta
-\left(1-e^{-t/d}\right)dt
-$$
+$$Slip(d,\Delta)=\frac{1}{\Delta}\int_0^\Delta\left(1-e^{-t/d}\right)dt$$
 
 which simplifies to:
 
-$$
-Slip(d,\Delta)
-=
-1-\frac{d}{\Delta}
-\left(1-e^{-\Delta/d}\right)
-$$
+$$Slip(d,\Delta)=1-\frac{d}{\Delta}\left(1-e^{-\Delta/d}\right)$$
 
 where:
 
@@ -538,9 +486,7 @@ where:
 
 The complementary probability represents the opportunity to intercept a detectable cancer during the corresponding stage:
 
-$$
-P_{\mathrm{intercept}}=1-Slip(d,\Delta)
-$$
+$$P_{\mathrm{intercept}}=1-Slip(d,\Delta)$$
 
 A longer dwell time provides more opportunities for cancer detection, whereas a shorter dwell time increases the probability of progression between screening rounds.
 
@@ -554,63 +500,35 @@ Let $Se_{c,s}$ denote the detection sensitivity for cancer type $c$ at stage $s$
 
 The newly detectable proportion is:
 
-$$
-\Delta Se_{c,s}
-=
-Se_{c,s}-Se_{c,s-1}
-$$
+$$\Delta Se_{c,s}=Se_{c,s}-Se_{c,s-1}$$
 
 with:
 
-$$
-Se_{c,0}=0
-$$
+$$Se_{c,0}=0$$
 
 For a fixed original clinical diagnosis stage, the total detectable proportion available at stage $s$ is:
 
-$$
-B_{c,s}
-=
-\Delta Se_{c,s}+M_{c,s-1}
-$$
+$$B_{c,s}=\Delta Se_{c,s}+M_{c,s-1}$$
 
 where $M_{c,s-1}$ represents detectable cancers missed during the preceding stage, with $M_{c,0}=0$.
 
 The proportion detected by MCED at stage $s$ is:
 
-$$
-p_{c,s}
-=
-B_{c,s}(1-Slip_{c,s})
-$$
+$$p_{c,s}=B_{c,s}(1-Slip_{c,s})$$
 
 The remaining detectable proportion is:
 
-$$
-M_{c,s}
-=
-B_{c,s}Slip_{c,s}
-$$
+$$M_{c,s}=B_{c,s}Slip_{c,s}$$
 
 This process continues until the original clinical diagnosis stage $i$ is reached.
 
 All remaining undetected cases are assigned to usual care diagnosis:
 
-$$
-p_{c,i}^{UC}
-=
-1-Se_{c,i}+M_{c,i}
-$$
+$$p_{c,i}^{UC}=1-Se_{c,i}+M_{c,i}$$
 
 The resulting probabilities satisfy:
 
-$$
-\sum_{s=1}^{i}p_{c,s}
-+
-p_{c,i}^{UC}
-=
-1
-$$
+$$\sum_{s=1}^{i}p_{c,s}+p_{c,i}^{UC}=1$$
 
 #### Example: Lung Cancer Interception
 
@@ -651,12 +569,9 @@ The interception model estimates the probability of MCED detection at each stage
 
 To incorporate screening adherence, the conditional probability of MCED detection among cases without a stage shift is approximated as:
 
-$$
-R_{c,i}
-=
-\frac{A p_{c,i}^{same}}
-{1-A\sum_{j<i}p_{c,i,j}}
-$$
+$$R_{c,i}=
+\frac{A p_{c,i}^{\mathrm{same}}}
+{1-A\sum_{j\lt i}p_{c,i,j}}$$
 
 where:
 
@@ -680,23 +595,11 @@ The model estimates MCED true-positive detections using three mutually exclusive
 
 For ordinary cancer cases without an observed stage or time shift, the expected number of MCED detections is calculated as:
 
-$$
-TP^{unchanged}_{a,c,i}
-=
-D^{unchanged}_{a,c,i}R_{c,i}
-$$
+$$TP^{unchanged}_{a,c,i}=D^{unchanged}_{a,c,i}R_{c,i}$$
 
 The total number of estimated MCED true positives is:
 
-$$
-TP^{MCED}
-=
-TP^{shifted}
-+
-TP^{unchanged}
-+
-TP^{overdiagnosed}
-$$
+$$TP^{MCED}=TP^{shifted}+TP^{unchanged}+TP^{overdiagnosed}$$
 
 Only diagnoses occurring within the MCED screening age range of 50–79 are included.
 
@@ -906,9 +809,7 @@ Future healthcare costs are discounted to their present value at the beginning o
 
 For a cost $C_a$ incurred at age $a$, its discounted value is calculated as:
 
-$$
-PV(C_a)=\frac{C_a}{(1+r)^{a-a_0}}
-$$
+$$PV(C_a)=\frac{C_a}{(1+r)^{a-a_0}}$$
 
 where:
 
@@ -930,9 +831,7 @@ Conventional cancer screening includes lung, colorectal, breast, prostate, and c
 
 The expected annual number of screening procedures for cancer type $c$ is calculated as:
 
-$$
-S_{a,c}^{UC}=N_a e_c f_c
-$$
+$$S_{a,c}^{UC}=N_a e_c f_c$$
 
 where:
 
@@ -942,11 +841,7 @@ where:
 
 The corresponding annual screening cost is:
 
-$$
-C_a^{UC}
-=
-\sum_c N_a e_c f_c C_c
-$$
+$$C_a^{UC}=\sum_c N_a e_c f_c C_c$$
 
 where $C_c$ is the cost per screening procedure.
 
@@ -960,19 +855,13 @@ Annual MCED screening is introduced between ages 50 and 79.
 
 The expected annual number of MCED tests is:
 
-$$
-S_a^{MCED}=N_a A
-$$
+$$S_a^{MCED}=N_a A$$
 
 where $A=0.90$ is the screening adherence rate.
 
 The corresponding annual MCED screening cost is:
 
-$$
-C_a^{MCED}
-=
-N_a A C_{test}
-$$
+$$C_a^{MCED}=N_a A C_{test}$$
 
 where $C_{test}=\$949$ is the cost per MCED test.
 
@@ -982,16 +871,7 @@ Earlier cancer diagnosis may reduce subsequent screening costs because individua
 
 The total discounted screening cost is:
 
-$$
-C^{screening}
-=
-\sum_a
-\frac{
-C_a^{UC}+C_a^{MCED}
-}{
-(1+r)^{a-a_0}
-}
-$$
+$$C^{screening}=\sum_a\frac{C_a^{UC}+C_a^{MCED}}{(1+r)^{a-a_0}}$$
 
 For the usual care strategy, $C_a^{MCED}=0$.
 
@@ -1011,9 +891,7 @@ A false-positive result occurs when a screening test indicates the presence of c
 
 Because the current model does not explicitly track the prevalence of preclinical cancers, the cancer-free screening population is approximated as:
 
-$$
-H_a=\max(0,N_a-D_a-O_a)
-$$
+$$H_a=\max(0,N_a-D_a-O_a)$$
 
 where:
 
@@ -1029,21 +907,13 @@ This approximation does not fully account for individuals with preclinical cance
 
 The annual number of conventional screening false-positive events is estimated as:
 
-$$
-FP_{a,c}^{UC}
-=
-H_a e_c f_c(1-Sp_c)
-$$
+$$FP_{a,c}^{UC}=H_a e_c f_c(1-Sp_c)$$
 
 where $Sp_c$ represents the specificity of the conventional screening test for cancer type $c$.
 
 The corresponding annual diagnostic workup cost is:
 
-$$
-C_a^{UC,FP}
-=
-\sum_c FP_{a,c}^{UC}W_c
-$$
+$$C_a^{UC,FP}=\sum_c FP_{a,c}^{UC}W_c$$
 
 where $W_c$ is the additional diagnostic workup cost associated with cancer type $c$.
 
@@ -1053,11 +923,7 @@ This calculation is implemented in `calculate_uc_fp()`.
 
 The annual number of MCED false-positive events is calculated as:
 
-$$
-FP_a^{MCED}
-=
-H_a A(1-Sp_{MCED})
-$$
+$$FP_a^{MCED}=H_a A(1-Sp_{MCED})$$
 
 where:
 
@@ -1072,24 +938,13 @@ Among 33 false-positive results obtained using the refined MCED test, four were 
 
 The corresponding mean workup cost is approximated as:
 
-$$
-\overline W_{FP}
-=
-\frac{4}{33}W_{\mathrm{lymphoma}}
-+
-\frac{29}{33}
-\overline W_{\mathrm{nonhematologic}}
-$$
+$$\overline W_{FP}=\frac{4}{33}W_{\mathrm{lymphoma}}+\frac{29}{33}\overline W_{\mathrm{nonhematologic}}$$
 
 Lymphoma workup cost is used as a proxy for hematologic investigations. The nonhematologic component is estimated using the arithmetic mean of explicitly modeled nonhematologic cancer workup costs, excluding the aggregated other-cancer category.
 
 The annual MCED false-positive workup cost is:
 
-$$
-C_a^{MCED,FP}
-=
-FP_a^{MCED}\overline W_{FP}
-$$
+$$C_a^{MCED,FP}=FP_a^{MCED}\overline W_{FP}$$
 
 This calculation is implemented in `calculate_mced_fp()`.
 
@@ -1113,35 +968,19 @@ Incorrect CSO events are a subset of true-positive detections rather than false-
 
 The expected number of incorrect CSO events is calculated as:
 
-$$
-ICSO_{a,c}
-=
-TP_{a,c}(1-A_{CSO})
-$$
+$$ICSO_{a,c}=TP_{a,c}(1-A_{CSO})$$
 
 where $TP_{a,c}$ is the estimated number of MCED true positives and $A_{CSO}=0.887$ is the CSO prediction accuracy.
 
 The current implementation approximates the diagnostic workup cost of an incorrect CSO using the mean workup cost of alternative explicitly modeled cancer types.
 
-$$
-\overline W_{-c}
-=
-\frac{
-\sum_{j\in\mathcal{A}_c}W_j
-}{
-|\mathcal{A}_c|
-}
-$$
+$$\overline W_{-c}=\frac{\sum_{j\in\mathcal{A}_c}W_j}{|\mathcal{A}_c|}$$
 
 where $\mathcal{A}_c$ contains the modeled cancer categories other than the actual cancer type and the aggregated other-cancer category.
 
 The corresponding annual incorrect CSO workup cost is:
 
-$$
-C_a^{ICSO}
-=
-\sum_c ICSO_{a,c}\overline W_{-c}
-$$
+$$C_a^{ICSO}=\sum_c ICSO_{a,c}\overline W_{-c}$$
 
 This calculation is implemented in `calculate_incorrect_cso()`.
 
@@ -1151,28 +990,11 @@ The use of alternative cancer workup costs with equal weights is an implementati
 
 The total annual diagnostic workup cost is:
 
-$$
-C_a^{workup}
-=
-C_a^{UC,FP}
-+
-C_a^{MCED,FP}
-+
-C_a^{ICSO}
-$$
+$$C_a^{workup}=C_a^{UC,FP}+C_a^{MCED,FP}+C_a^{ICSO}$$
 
 The total discounted workup cost is:
 
-$$
-C^{workup}
-=
-\sum_a
-\frac{
-C_a^{workup}
-}{
-(1+r)^{a-a_0}
-}
-$$
+$$C^{workup}=\sum_a\frac{C_a^{workup}}{(1+r)^{a-a_0}}$$
 
 The workup cost inputs are treated as one-time additional costs covering the diagnostic investigations associated with each event. No additional multiplication by two is applied.
 
@@ -1204,9 +1026,7 @@ However, the complete survival curves are unavailable in the current implementat
 
 An exponential survival function is therefore used as an approximation:
 
-$$
-S(t)=e^{-t/\mu}
-$$
+$$S(t)=e^{-t/\mu}$$
 
 where $\mu$ is the mean post-diagnosis survival time and $t$ represents the number of years since diagnosis.
 
@@ -1216,18 +1036,15 @@ The published mean survival estimates are provisionally treated as undiscounted 
 
 Lead time is defined as the difference between the original clinical diagnosis age and the revised MCED diagnosis age:
 
-$$
-L=a^{UC}-a^{MCED}
-$$
+$$L=a^{UC}-a^{MCED}$$
 
 Following the reference model, no deaths are assumed to occur during the lead-time period.
 
 The survival function for an ordinary MCED diagnosis is therefore approximated as:
 
-$$
-S(t)=
+$$S(t)=
 \begin{cases}
-1, & 0\leq t\leq L\\
+1, & 0\leq t\leq L \\[6pt]
 e^{-(t-L)/\mu}, & t>L
 \end{cases}
 $$
@@ -1244,23 +1061,19 @@ In the current annual-cycle implementation, background deaths are assumed to occ
 
 The remaining survival time after an overdiagnosed cancer is detected is therefore calculated as:
 
-$$
-T_{OD}
-=
-a_{\mathrm{death}}+0.5-a^{MCED}
-$$
+$$T_{OD}=a_{\mathrm{death}}+0.5-a^{MCED}$$
 
 where $a_{\mathrm{death}}$ is the original annual background death age.
 
 The survival function is defined as:
 
-$$
+```math
 S_{OD}(t)=
 \begin{cases}
-1, & 0\leq t<T_{OD}\\
+1, & 0\leq t\lt T_{OD} \\
 0, & t\geq T_{OD}
 \end{cases}
-$$
+```
 
 The half-year adjustment ensures consistency with the background mortality convention used in the life-year calculation.
 
@@ -1304,16 +1117,7 @@ For example, the treatment cost inputs for lung cancer are:
 
 For a diagnosis record containing $D$ expected cancer cases diagnosed at age $a$, the discounted treatment cost is calculated as:
 
-$$
-C^{treatment}
-=
-D\sum_{t=0}^{T-1}
-\frac{
-S(t)C_{c,s,t+1}
-}{
-(1+r)^{a-a_0+t}
-}
-$$
+$$C^{treatment}=D\sum_{t=0}^{T-1}\frac{S(t)C_{c,s,t+1}}{(1+r)^{a-a_0+t}}$$
 
 where:
 
@@ -1351,25 +1155,11 @@ Overdiagnosis-related treatment costs are already included in total treatment co
 
 The total modeled healthcare cost is obtained by combining all three cost components:
 
-$$
-C^{total}
-=
-C^{screening}
-+
-C^{workup}
-+
-C^{treatment}
-$$
+$$C^{total}=C^{screening}+C^{workup}+C^{treatment}$$
 
 The incremental cost of adding MCED screening is:
 
-$$
-\Delta C
-=
-C^{total}_{MCED+UC}
--
-C^{total}_{UC}
-$$
+$$\Delta C=C^{total}_{MCED+UC}-C^{total}_{UC}$$
 
 All cost components are accumulated at the cohort level and divided by the initial cohort size to obtain the expected discounted cost per person:
 
@@ -1617,12 +1407,7 @@ where $N_a$ is the beginning-of-cycle undiagnosed population, $D_a$ represents o
 
 The total discounted pre-diagnosis life years are:
 
-$$
-LY^{pre}
-=
-\sum_a
-\frac{Y_a^{pre}}{(1+r)^{a-a_0}}
-$$
+$$LY^{pre}=\sum_a\frac{Y_a^{pre}}{(1+r)^{a-a_0}}$$
 
 where $r=0.03$ and $a_0=50$.
 
@@ -1632,11 +1417,7 @@ Post-diagnosis life years are estimated using the survival functions introduced 
 
 For ordinary cancer diagnoses, the expected survival time within an annual cycle is approximated using the trapezoidal rule:
 
-$$
-Y_t^{post}
-=
-D\frac{S(t)+S(t+1)}{2}
-$$
+$$Y_t^{post}=D\frac{S(t)+S(t+1)}{2}$$
 
 where $D$ is the expected number of diagnosed cases and $S(t)$ is the probability of surviving to time $t$ after diagnosis.
 
@@ -1664,12 +1445,7 @@ Because utility changes with age, cancer diagnosis status, and time since diagno
 
 Before cancer diagnosis, individuals are assigned their age-specific baseline utility.
 
-$$
-QALY^{pre}
-=
-\sum_a
-\frac{Y_a^{pre}u_a}{(1+r)^{a-a_0}}
-$$
+$$QALY^{pre}=\sum_a\frac{Y_a^{pre}u_a}{(1+r)^{a-a_0}}$$
 
 where $u_a$ is the general population utility at age $a$.
 
@@ -1693,16 +1469,7 @@ Cancer-related utility adjustments are applied during the first five years after
 
 The discounted post-diagnosis QALYs for a diagnosis record are calculated as:
 
-$$
-QALY^{post}
-=
-\sum_t
-\frac{
-Y_t^{post}u_{c,s}(a,t)
-}{
-(1+r)^{a-a_0+t}
-}
-$$
+$$QALY^{post}=\sum_t\frac{Y_t^{post}u_{c,s}(a,t)}{(1+r)^{a-a_0+t}}$$
 
 Overdiagnosed individuals also receive cancer-related utility adjustments because their diagnoses and subsequent management may reduce quality of life without extending survival.
 
@@ -1720,30 +1487,13 @@ $$
 
 The total discounted screening-related QALY loss is:
 
-$$
-QALY^{loss}
-=
-\sum_a
-\frac{
-(FP_a^{UC}+FP_a^{MCED}+ICSO_a)L_{event}
-}{
-(1+r)^{a-a_0}
-}
-$$
+$$QALY^{loss}=\sum_a\frac{(FP_a^{UC}+FP_a^{MCED}+ICSO_a)L_{event}}{(1+r)^{a-a_0}}$$
 
 The annual event counts are obtained directly from the diagnostic workup model described in Chapter 4.
 
 The total net QALYs are calculated as:
 
-$$
-QALY^{total}
-=
-QALY^{pre}
-+
-QALY^{post}
--
-QALY^{loss}
-$$
+$$QALY^{total}=QALY^{pre}+QALY^{post}-QALY^{loss}$$
 
 All health outcomes are divided by the initial cohort size to obtain discounted outcomes per person.
 
@@ -1940,11 +1690,7 @@ A baseline cancer risk multiplier is introduced to adjust the original age-speci
 
 Let $R$ represent the baseline cancer risk multiplier. The adjusted incidence rate is calculated as:
 
-$$
-I_{a,c,s}^{risk}
-=
-R I_{a,c,s}^{base}
-$$
+$$I_{a,c,s}^{risk}=R I_{a,c,s}^{base}$$
 
 where:
 
@@ -2081,11 +1827,7 @@ Although ICER is the primary cost-effectiveness outcome, incremental net monetar
 
 For a given risk multiplier $R$ and willingness-to-pay threshold $\lambda$, INMB is defined as:
 
-$$
-INMB(R,\lambda)
-=
-\lambda\Delta Q(R)-\Delta C(R)
-$$
+$$INMB(R,\lambda)=\lambda\Delta Q(R)-\Delta C(R)$$
 
 where:
 
